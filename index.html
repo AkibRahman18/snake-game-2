@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+  <body style="background: #222; text-align: center;">
+    <h1 style="color: white;">Snake</h1>
+    <canvas id="game" width="400" height="400" style="background: black;"></canvas>
+
+    <script>
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+
+      let snake = [{ x: 200, y: 200 }];
+      let dx = 20;
+      let dy = 0;
+      let score = 0;
+      let gameOver = false;
+
+      const eatSound = new Audio("eat.mp3");
+      const gameOverSound = new Audio("gameover.mp3");
+
+      eatSound.addEventListener("error", function () {
+        alert("Eat sound FAILED to load. Check the file name and folder.");
+      });
+      gameOverSound.addEventListener("error", function () {
+        alert("Game Over sound FAILED to load. Check the file name and folder.");
+      });
+
+      function randomSpot() {
+        return Math.floor(Math.random() * 20) * 20;
+      }
+
+      let foodX = randomSpot();
+      let foodY = randomSpot();
+
+      function restart() {
+        snake = [{ x: 200, y: 200 }];
+        dx = 20;
+        dy = 0;
+        score = 0;
+        gameOver = false;
+        foodX = randomSpot();
+        foodY = randomSpot();
+      }
+
+      document.addEventListener("keydown", function (event) {
+        if (gameOver && event.key === " ") {
+          restart();
+          return;
+        }
+        if (event.key === "ArrowUp" && dy === 0) {
+          dx = 0;
+          dy = -20;
+        }
+        if (event.key === "ArrowDown" && dy === 0) {
+          dx = 0;
+          dy = 20;
+        }
+        if (event.key === "ArrowLeft" && dx === 0) {
+          dx = -20;
+          dy = 0;
+        }
+        if (event.key === "ArrowRight" && dx === 0) {
+          dx = 20;
+          dy = 0;
+        }
+      });
+
+      function gameLoop() {
+        // if the game is over, show the message and stop
+        if (gameOver) {
+          ctx.fillStyle = "white";
+          ctx.textAlign = "center";
+          ctx.font = "32px Arial";
+          ctx.fillText("Chih khela paro na", 200, 190);
+          ctx.font = "16px Arial";
+          ctx.fillText("SPACE press koro mia", 200, 220);
+          ctx.textAlign = "left";
+          return;
+        }
+
+        // 1. clear the board
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 400, 400);
+
+        // 2. work out where the new head goes
+        let newX = snake[0].x + dx;
+        let newY = snake[0].y + dy;
+
+        // 3. wrap around the edges
+        if (newX >= 400) { newX = 0; }
+        if (newX < 0) { newX = 380; }
+        if (newY >= 400) { newY = 0; }
+        if (newY < 0) { newY = 380; }
+
+        // 4. hit itself?
+        for (let i = 0; i < snake.length; i++) {
+          if (snake[i].x === newX && snake[i].y === newY) {
+            gameOver = true;
+            gameOverSound.play().catch(function (e) { console.log("gameover:", e); });
+            return;
+          }
+        }
+
+        // 5. add the new head
+        snake.unshift({ x: newX, y: newY });
+
+        // 6. did we eat the food?
+        if (newX === foodX && newY === foodY) {
+          eatSound.currentTime = 0;
+          eatSound.play().catch(function (e) { console.log("eat:", e); });
+          score = score + 1;
+          foodX = randomSpot();
+          foodY = randomSpot();
+        } else {
+          snake.pop();
+        }
+
+        // 7. draw the food (small and round)
+        ctx.fillStyle = "red";
+        ctx.beginPath();
+        ctx.arc(foodX + 10, foodY + 10, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 8. draw the snake
+        ctx.fillStyle = "green";
+        for (let i = 0; i < snake.length; i++) {
+          ctx.fillRect(snake[i].x, snake[i].y, 18, 18);
+        }
+
+        // 9. draw the score
+        ctx.fillStyle = "white";
+        ctx.font = "16px Arial";
+        ctx.fillText("Score: " + score, 10, 20);
+      }
+
+      setInterval(gameLoop, 150);
+    </script>
+  </body>
+</html>
